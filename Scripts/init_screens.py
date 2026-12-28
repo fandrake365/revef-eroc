@@ -102,12 +102,8 @@ def ensure_stub_texture(tex_cfg: dict) -> unreal.Object:
 
     ensure_directory(pkg_path)
 
-    if unreal.EditorAssetLibrary.does_asset_exist(asset_path) and not FORCE_RECREATE:
-        log(f"Texture exists, skipping: {asset_path}")
-        return unreal.EditorAssetLibrary.load_asset(asset_path)
-
     png_path = os.path.join(SOURCE_ASSETS_DIR, f"{name}.png")
-    if not os.path.exists(png_path) or FORCE_RECREATE:
+    if not os.path.exists(png_path):
         write_gradient_png(
             png_path,
             tex_cfg["width"],
@@ -116,6 +112,15 @@ def ensure_stub_texture(tex_cfg: dict) -> unreal.Object:
             tex_cfg["bottom_rgb"],
         )
         log(f"Generated stub PNG: {png_path}")
+
+    existing = unreal.EditorAssetLibrary.does_asset_exist(asset_path)
+    if existing and not FORCE_RECREATE:
+        # Still re-import if the source PNG is newer than the asset file on disk.
+        uasset_rel = asset_path.replace("/Game/", "") + ".uasset"
+        uasset_path = os.path.join(PROJECT_DIR, "Content", uasset_rel)
+        if os.path.exists(uasset_path) and os.path.getmtime(png_path) <= os.path.getmtime(uasset_path):
+            log(f"Texture up to date, skipping: {asset_path}")
+            return unreal.EditorAssetLibrary.load_asset(asset_path)
 
     task = unreal.AssetImportTask()
     task.filename = png_path
@@ -135,110 +140,167 @@ def ensure_stub_texture(tex_cfg: dict) -> unreal.Object:
     return asset
 
 
-def populate_title_widget_tree(widget_bp, screen_cfg: dict, textures: dict) -> None:
-    """Populate the UMG widget tree with stub layout elements if supported by UE Python API."""
-    widget_tree = getattr(widget_bp, "widget_tree", None)
-    if widget_tree is None:
-        try:
-            widget_tree = widget_bp.get_editor_property("widget_tree")
-        except Exception:
-            widget_tree = None
+def _set_full_canvas_slot(slot) -> None:
+    if not slot:
+        return
+    anchors = unreal.Anchors()
+    anchors.minimum = unreal.Vector2D(0.0, 0.0)
+    anchors.maximum = unreal.Vector2D(1.0, 1.0)
+    slot.set_anchors(anchors)
+    slot.set_offsets(unreal.Margin(0.0, 0.0, 0.0, 0.0))
 
-    if widget_tree is None:
-        log_warn(
-            f"WidgetTree not directly accessible via Python on {widget_bp.get_name()}; "
-            "created empty WidgetBlueprint stub."
+
+def _set_button_style(btn, normal_rgb, hover_rgb, press_rgb) -> None:
+    style = btn.get_editor_property("widget_style")
+    for state_name, color in (
+        ("normal", normal_rgb),
+        ("hovered", hover_rgb),
+        ("pressed", press_rgb),
+    ):
+        brush = style.get_editor_property(state_name)
+        brush.set_editor_property("draw_as", unreal.SlateBrushDrawType.ROUNDED_BOX)
+        brush.set_editor_property("tint_color", unreal.SlateColor(unreal.LinearColor(*color)))
+        outline = unreal.SlateBrushOutlineSettings()
+        outline.set_editor_property("corner_radii", unreal.Vector4(6.0, 6.0, 6.0, 6.0))
+        outline.set_editor_property("rounding_type", unreal.SlateBrushRoundingType.FIXED_RADIUS)
+        outline.set_editor_property("width", 1.5)
+        outline.set_editor_property(
+            "color", unreal.SlateColor(unreal.LinearColor(0.76, 0.70, 0.94, 0.55))
+        )
+        brush.set_editor_property("outline_settings", outline)
+        style.set_editor_property(state_name, brush)
+    btn.set_editor_property("widget_style", style)
+
+
+def populate_title_widget_tree(widget_bp, screen_cfg: dict, textures: dict) -> None:
+    """Populate the UMG widget tree using UE 5.9's WidgetBlueprintEditorSubsystem."""
+    wb_subsys = unreal.get_editor_subsystem(unreal.WidgetBlueprintEditorSubsystem)
+    tree_info = wb_subsys.get_widgets(widget_bp)
+    existing_widgets = list(getattr(tree_info, "widgets", []))
+
+    if existing_widgets and not FORCE_RECREATE:
+        log(
+            f"WidgetBlueprint {widget_bp.get_name()} already has "
+            f"{len(existing_widgets)} widget(s), skipping layout."
         )
         return
 
+    # Clear existing widgets if FORCE_RECREATE is enabled
+    if existing_widgets and FORCE_RECREATE:
+        root = existing_widgets[0].get_editor_property("widget")
+        if root:
+            wb_subsys.remove_widget(widget_bp, root)
+
+    def add(cls, display_name: str, parent=None):
+        info = wb_subsys.create_and_add_widget(widget_bp, cls, display_name, parent, -1)
+        widget = info.get_editor_property("widget") if info else None
+        if not widget:
+            raise RuntimeError(f"Failed to create widget '{display_name}' ({cls.__name__})")
+        return widget
+
     try:
-        root_existing = widget_tree.get_editor_property("root_widget")
-    except Exception:
-        root_existing = None
+        # Root Canvas
+        canvas = add(unreal.CanvasPanel, "RootCanvas", None)
 
-    if root_existing is not None and not FORCE_RECREATE:
-        log(f"WidgetTree already has root widget on {widget_bp.get_name()}, skipping layout.")
-        return
-
-    try:
-        canvas = unreal.new_object(unreal.CanvasPanel, widget_tree)
-        canvas.rename("RootCanvas")
-        widget_tree.set_editor_property("root_widget", canvas)
-
-        # Background image
+        # Full-bleed background art
+        bg_img = add(unreal.Image, "BackgroundImage", canvas)
         bg_tex = textures.get("T_TitleBackground_Stub")
-        bg_img = unreal.new_object(unreal.Image, widget_tree)
-        bg_img.rename("BackgroundImage")
         if bg_tex:
-            brush = unreal.SlateBrush()
-            brush.set_editor_property("resource_object", bg_tex)
-            bg_img.set_editor_property("brush", brush)
-        bg_slot = canvas.add_child_to_canvas(bg_img)
-        if bg_slot:
-            anchors = unreal.Anchors()
-            anchors.minimum = unreal.Vector2D(0.0, 0.0)
-            anchors.maximum = unreal.Vector2D(1.0, 1.0)
-            bg_slot.set_anchors(anchors)
-            bg_slot.set_offsets(unreal.Margin(0.0, 0.0, 0.0, 0.0))
+            bg_brush = unreal.SlateBrush()
+            bg_brush.set_editor_property("resource_object", bg_tex)
+            bg_img.set_editor_property("brush", bg_brush)
+        _set_full_canvas_slot(bg_img.get_editor_property("slot"))
 
-        # Centered vertical box for logo / title / buttons
-        vbox = unreal.new_object(unreal.VerticalBox, widget_tree)
-        vbox.rename("MainMenuBox")
-        vbox_slot = canvas.add_child_to_canvas(vbox)
+        # Subtle dark scrim so logo & buttons stay legible over placeholder art
+        scrim = add(unreal.Border, "ScrimOverlay", canvas)
+        scrim.set_brush_color(unreal.LinearColor(0.03, 0.03, 0.07, 0.28))
+        _set_full_canvas_slot(scrim.get_editor_property("slot"))
+
+        # Centered menu stack
+        vbox = add(unreal.VerticalBox, "MainMenuBox", canvas)
+        vbox_slot = vbox.get_editor_property("slot")
         if vbox_slot:
             anchors = unreal.Anchors()
-            anchors.minimum = unreal.Vector2D(0.5, 0.5)
-            anchors.maximum = unreal.Vector2D(0.5, 0.5)
+            anchors.minimum = unreal.Vector2D(0.5, 0.48)
+            anchors.maximum = unreal.Vector2D(0.5, 0.48)
             vbox_slot.set_anchors(anchors)
             vbox_slot.set_alignment(unreal.Vector2D(0.5, 0.5))
             vbox_slot.set_auto_size(True)
 
-        # Stub logo image
+        # Logo image (or fallback title text)
         logo_tex = textures.get("T_TitleLogo_Stub")
         if logo_tex:
-            logo_img = unreal.new_object(unreal.Image, widget_tree)
-            logo_img.rename("LogoImage")
+            logo_img = add(unreal.Image, "LogoImage", vbox)
             logo_brush = unreal.SlateBrush()
             logo_brush.set_editor_property("resource_object", logo_tex)
-            logo_brush.set_editor_property("image_size", unreal.Vector2D(384.0, 96.0))
+            logo_brush.set_editor_property("image_size", unreal.Vector2D(768.0, 165.0))
             logo_img.set_editor_property("brush", logo_brush)
-            logo_slot = vbox.add_child_to_vertical_box(logo_img)
+            logo_slot = logo_img.get_editor_property("slot")
             if logo_slot:
-                logo_slot.set_padding(unreal.Margin(0.0, 0.0, 0.0, 16.0))
+                logo_slot.set_padding(unreal.Margin(0.0, 0.0, 0.0, 36.0))
                 logo_slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_CENTER)
+        else:
+            title_text = add(unreal.TextBlock, "TitleText", vbox)
+            title_text.set_text(unreal.Text(screen_cfg["display_name"]))
+            title_slot = title_text.get_editor_property("slot")
+            if title_slot:
+                title_slot.set_padding(unreal.Margin(0.0, 0.0, 0.0, 24.0))
+                title_slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_CENTER)
 
-        # Title text
-        title_text = unreal.new_object(unreal.TextBlock, widget_tree)
-        title_text.rename("TitleText")
-        title_text.set_text(unreal.Text(screen_cfg["display_name"]))
-        title_slot = vbox.add_child_to_vertical_box(title_text)
-        if title_slot:
-            title_slot.set_padding(unreal.Margin(0.0, 0.0, 0.0, 8.0))
-            title_slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_CENTER)
+        # Menu buttons container
+        btn_box = add(unreal.VerticalBox, "ButtonList", vbox)
+        btn_box_slot = btn_box.get_editor_property("slot")
+        if btn_box_slot:
+            btn_box_slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_CENTER)
 
-        # Subtitle text
-        subtitle_text = unreal.new_object(unreal.TextBlock, widget_tree)
-        subtitle_text.rename("SubtitleText")
-        subtitle_text.set_text(unreal.Text(screen_cfg.get("subtitle", "")))
-        sub_slot = vbox.add_child_to_vertical_box(subtitle_text)
-        if sub_slot:
-            sub_slot.set_padding(unreal.Margin(0.0, 0.0, 0.0, 24.0))
-            sub_slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_CENTER)
-
-        # Stub menu buttons
         for label in screen_cfg.get("buttons", []):
-            btn = unreal.new_object(unreal.Button, widget_tree)
-            btn.rename(f"Btn_{label}")
-            btn_text = unreal.new_object(unreal.TextBlock, widget_tree)
-            btn_text.rename(f"Txt_{label}")
-            btn_text.set_text(unreal.Text(label))
-            btn.add_child(btn_text)
-            btn_slot = vbox.add_child_to_vertical_box(btn)
-            if btn_slot:
-                btn_slot.set_padding(unreal.Margin(0.0, 6.0, 0.0, 6.0))
-                btn_slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_CENTER)
+            size_box = add(unreal.SizeBox, f"SizeBox_{label}", btn_box)
+            size_box.set_width_override(280.0)
+            size_box.set_height_override(52.0)
+            sb_slot = size_box.get_editor_property("slot")
+            if sb_slot:
+                sb_slot.set_padding(unreal.Margin(0.0, 8.0, 0.0, 8.0))
+                sb_slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_CENTER)
 
-        log(f"Populated UMG widget tree for {widget_bp.get_name()}")
+            btn = add(unreal.Button, f"Btn_{label}", size_box)
+            _set_button_style(
+                btn,
+                normal_rgb=(0.11, 0.10, 0.20, 0.78),
+                hover_rgb=(0.24, 0.20, 0.40, 0.90),
+                press_rgb=(0.16, 0.13, 0.28, 0.95),
+            )
+            wb_subsys.toggle_widget_as_variable(widget_bp, btn, True, True)
+
+            btn_text = add(unreal.TextBlock, f"Txt_{label}", btn)
+            btn_text.set_text(unreal.Text(label.upper()))
+            btn_text.set_color_and_opacity(
+                unreal.SlateColor(unreal.LinearColor(0.95, 0.93, 1.0, 1.0))
+            )
+            font_info = btn_text.get_editor_property("font")
+            font_info.set_editor_property("size", 20)
+            btn_text.set_editor_property("font", font_info)
+
+        # Bottom-right version / draft watermark
+        ver_text = add(unreal.TextBlock, "VersionText", canvas)
+        ver_text.set_text(unreal.Text("v0.1.0-draft  |  TEMPORARY ASSETS"))
+        ver_text.set_color_and_opacity(
+            unreal.SlateColor(unreal.LinearColor(0.80, 0.78, 0.90, 0.55))
+        )
+        ver_font = ver_text.get_editor_property("font")
+        ver_font.set_editor_property("size", 14)
+        ver_text.set_editor_property("font", ver_font)
+        ver_slot = ver_text.get_editor_property("slot")
+        if ver_slot:
+            anchors = unreal.Anchors()
+            anchors.minimum = unreal.Vector2D(1.0, 1.0)
+            anchors.maximum = unreal.Vector2D(1.0, 1.0)
+            ver_slot.set_anchors(anchors)
+            ver_slot.set_alignment(unreal.Vector2D(1.0, 1.0))
+            ver_slot.set_offsets(unreal.Margin(-28.0, -20.0, 0.0, 0.0))
+            ver_slot.set_auto_size(True)
+
+        compiled = wb_subsys.compile_widget_blueprint(widget_bp)
+        log(f"Populated UMG widget tree for {widget_bp.get_name()} (compiled={compiled})")
     except Exception as exc:
         log_warn(f"Could not fully populate widget tree on {widget_bp.get_name()}: {exc}")
 
