@@ -1,11 +1,11 @@
 #include "GameplayGameMode.h"
 
+#include "FirstPersonPlayerCharacter.h"
 #include "GameFramework/PlayerController.h"
-#include "SpherePlayerPawn.h"
 
 AGameplayGameMode::AGameplayGameMode()
 {
-	DefaultPawnClass = ASpherePlayerPawn::StaticClass();
+	DefaultPawnClass = AFirstPersonPlayerCharacter::StaticClass();
 }
 
 void AGameplayGameMode::BeginPlay()
