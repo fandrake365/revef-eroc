@@ -43,6 +43,16 @@ ASpherePlayerPawn::ASpherePlayerPawn()
 	Camera->SetupAttachment(SpringArm, USpringArmComponent::SocketName);
 }
 
+void ASpherePlayerPawn::BeginPlay()
+{
+	Super::BeginPlay();
+}
+
+float ASpherePlayerPawn::GetNormalizedSpeed() const
+{
+	return MoveSpeed > 0.0f ? FMath::Clamp(GetVelocity().Size2D() / MoveSpeed, 0.0f, 1.0f) : 0.0f;
+}
+
 void ASpherePlayerPawn::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
