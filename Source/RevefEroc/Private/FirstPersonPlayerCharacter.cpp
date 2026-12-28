@@ -81,21 +81,26 @@ void AFirstPersonPlayerCharacter::Tick(float DeltaSeconds)
 	// Directional movement input (WASD + Arrow keys)
 	float ForwardInput = 0.0f;
 	float RightInput = 0.0f;
+	float movenmentspeed = 1.0f;
+	if (GetCharacterMovement()->IsMovingOnGround() && (PC->IsInputKeyDown(EKeys::LeftControl) || PC->IsInputKeyDown(EKeys::RightControl)))
+	{
+		movenmentspeed=0.2f;
+	}
 	if (PC->IsInputKeyDown(EKeys::W) || PC->IsInputKeyDown(EKeys::Up))
 	{
-		ForwardInput += 1.0f;
+		ForwardInput += movenmentspeed;
 	}
 	if (PC->IsInputKeyDown(EKeys::S) || PC->IsInputKeyDown(EKeys::Down))
 	{
-		ForwardInput -= 1.0f;
+		ForwardInput -= movenmentspeed;
 	}
 	if (PC->IsInputKeyDown(EKeys::D) || PC->IsInputKeyDown(EKeys::Right))
 	{
-		RightInput += 1.0f;
+		RightInput += movenmentspeed;
 	}
 	if (PC->IsInputKeyDown(EKeys::A) || PC->IsInputKeyDown(EKeys::Left))
 	{
-		RightInput -= 1.0f;
+		RightInput -= movenmentspeed;
 	}
 
 	const bool bHasMoveInput = !FMath::IsNearlyZero(ForwardInput) || !FMath::IsNearlyZero(RightInput);

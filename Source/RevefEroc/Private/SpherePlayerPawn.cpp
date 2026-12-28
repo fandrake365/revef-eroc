@@ -68,23 +68,27 @@ void ASpherePlayerPawn::Tick(float DeltaSeconds)
 		UGameplayStatics::OpenLevel(this, TitleMapName);
 		return;
 	}
-
+	float movementspeed = 0.8f;
 	FVector InputDir = FVector::ZeroVector;
+    if (PC->IsInputKeyDown(EKeys::LeftControl) || PC->IsInputKeyDown(EKeys::RightControl))
+	{
+		movementspeed=0.01f;
+	}
 	if (PC->IsInputKeyDown(EKeys::W) || PC->IsInputKeyDown(EKeys::Up))
 	{
-		InputDir.X += 1.0f;
+		InputDir.X += movementspeed;
 	}
 	if (PC->IsInputKeyDown(EKeys::S) || PC->IsInputKeyDown(EKeys::Down))
 	{
-		InputDir.X -= 1.0f;
+		InputDir.X -= movementspeed;
 	}
 	if (PC->IsInputKeyDown(EKeys::D) || PC->IsInputKeyDown(EKeys::Right))
 	{
-		InputDir.Y += 1.0f;
+		InputDir.Y += movementspeed;
 	}
 	if (PC->IsInputKeyDown(EKeys::A) || PC->IsInputKeyDown(EKeys::Left))
 	{
-		InputDir.Y -= 1.0f;
+		InputDir.Y -= movementspeed;
 	}
 
 	if (!InputDir.IsNearlyZero())
