@@ -23,7 +23,6 @@ Build/
 *.slo
 *.lo
 *.o
-*.obj
 *.log
 *.dmp
 *.tmp
