@@ -8,6 +8,7 @@ Build/
 # Visual Studio / Rider / IDE files
 .vs/
 .vscode/
+*.code-workspace
 .idea/
 *.sln
 *.suo
