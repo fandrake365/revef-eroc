@@ -104,9 +104,28 @@ void AFirstPersonPlayerCharacter::Tick(float DeltaSeconds)
 	}
 
 	const bool bHasMoveInput = !FMath::IsNearlyZero(ForwardInput) || !FMath::IsNearlyZero(RightInput);
-	const bool bWantsSprint =
-		(PC->IsInputKeyDown(EKeys::LeftShift) || PC->IsInputKeyDown(EKeys::RightShift)) &&
-		ForwardInput > 0.0f;
+	const bool bShiftHeld = PC->IsInputKeyDown(EKeys::LeftShift) || PC->IsInputKeyDown(EKeys::RightShift);
+	const bool bCanSprint = !bStaminaExhausted && CurrentStamina > 0.0f;
+	const bool bWantsSprint = bShiftHeld && ForwardInput > 0.0f && bCanSprint;
+
+	// Stamina drain (15s max sprint) & regen (3s full recovery)
+	if (bWantsSprint)
+	{
+		CurrentStamina = FMath::Max(0.0f, CurrentStamina - DeltaSeconds);
+		if (CurrentStamina <= 0.0f)
+		{
+			bStaminaExhausted = true;
+		}
+	}
+	else
+	{
+		const float RegenRate = MaxStamina / FMath::Max(0.1f, StaminaRegenDuration);
+		CurrentStamina = FMath::Min(MaxStamina, CurrentStamina + RegenRate * DeltaSeconds);
+		if (bStaminaExhausted && CurrentStamina >= MaxStamina)
+		{
+			bStaminaExhausted = false;
+		}
+	}
 
 	// Dynamic speed curve: smoothly blend between WalkSpeed and SprintSpeed
 	const float DesiredSpeed = bWantsSprint ? SprintSpeed : WalkSpeed;

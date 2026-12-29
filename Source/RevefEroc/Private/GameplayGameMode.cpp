@@ -1,11 +1,13 @@
 #include "GameplayGameMode.h"
 
+#include "Blueprint/UserWidget.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
 #include "FirstPersonPlayerCharacter.h"
 #include "GameFramework/PlayerController.h"
 #include "OminousSunActor.h"
+#include "StaminaHudWidget.h"
 
 AGameplayGameMode::AGameplayGameMode()
 {
@@ -26,6 +28,11 @@ void AGameplayGameMode::BeginPlay()
 	{
 		PC->SetInputMode(FInputModeGameOnly());
 		PC->bShowMouseCursor = false;
+
+		if (UStaminaHudWidget* Hud = CreateWidget<UStaminaHudWidget>(PC, UStaminaHudWidget::StaticClass()))
+		{
+			Hud->AddToViewport(10);
+		}
 	}
 
 	// Replace static sun mesh & standalone directional light with the paired ominous chasing sun

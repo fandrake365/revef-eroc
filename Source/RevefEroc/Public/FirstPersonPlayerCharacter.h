@@ -30,6 +30,28 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Movement|Speed")
 	float SpeedInterpRate = 8.0f;
 
+	// Stamina (seconds of sprint)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Movement|Stamina")
+	float MaxStamina = 15.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Movement|Stamina")
+	float StaminaRegenDuration = 3.0f;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Movement|Stamina")
+	float CurrentStamina = 15.0f;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Movement|Stamina")
+	bool bStaminaExhausted = false;
+
+	UFUNCTION(BlueprintPure, Category = "Movement|Stamina")
+	float GetCurrentStamina() const { return CurrentStamina; }
+
+	UFUNCTION(BlueprintPure, Category = "Movement|Stamina")
+	float GetStaminaNormalized() const { return MaxStamina > 0.0f ? FMath::Clamp(CurrentStamina / MaxStamina, 0.0f, 1.0f) : 0.0f; }
+
+	UFUNCTION(BlueprintPure, Category = "Movement|Stamina")
+	bool IsStaminaExhausted() const { return bStaminaExhausted; }
+
 	// Mouse look sensitivity
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Movement|Look")
 	float LookSensitivity = 0.7f;
