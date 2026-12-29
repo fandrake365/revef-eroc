@@ -1,5 +1,5 @@
 #include "CelestialOrbitSystem.h"
-
+#include "GlobalProperties.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -13,7 +13,7 @@
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
 #include "UObject/ConstructorHelpers.h"
-
+//Axis rotation has been intentionaly changed
 ACelestialOrbitSystem::ACelestialOrbitSystem()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -25,7 +25,7 @@ ACelestialOrbitSystem::ACelestialOrbitSystem()
 	OrbitingSunMesh->SetupAttachment(SceneRoot);
 	OrbitingSunMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	OrbitingSunMesh->SetCastShadow(false);
-	OrbitingSunMesh->SetRelativeScale3D(FVector(4.5f));
+	OrbitingSunMesh->SetRelativeScale3D(FVector(PlanetSize));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> SunAsset(TEXT("/Game/Meshes/SM_Sun.SM_Sun"));
 	if (SunAsset.Succeeded())
 	{
@@ -36,7 +36,7 @@ ACelestialOrbitSystem::ACelestialOrbitSystem()
 	OrbitingMoonMesh->SetupAttachment(SceneRoot);
 	OrbitingMoonMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	OrbitingMoonMesh->SetCastShadow(false);
-	OrbitingMoonMesh->SetRelativeScale3D(FVector(3.8f));
+	OrbitingMoonMesh->SetRelativeScale3D(FVector(PlanetSize));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> MoonAsset(TEXT("/Game/Meshes/SM_Moon.SM_Moon"));
 	if (MoonAsset.Succeeded())
 	{
@@ -58,14 +58,15 @@ void ACelestialOrbitSystem::Tick(float DeltaSeconds)
 	const FVector Center = GetActorLocation();
 	const FVector SunPos = Center + FVector(
 		FMath::Cos(OrbitAngle) * OrbitRadius,
-		FMath::Sin(OrbitAngle) * OrbitRadius,
-		OrbitHeight + FMath::Sin(OrbitAngle * 0.5f) * 250.0f
+		OrbitHeight + FMath::Sin(OrbitAngle * 0.5f) * 250.0f,
+		FMath::Sin(OrbitAngle) * OrbitRadius
+		
 	);
 	const float MoonAngle = OrbitAngle + PI;
 	const FVector MoonPos = Center + FVector(
 		FMath::Cos(MoonAngle) * OrbitRadius,
-		FMath::Sin(MoonAngle) * OrbitRadius,
-		OrbitHeight + FMath::Sin(MoonAngle * 0.5f) * 250.0f
+		OrbitHeight + FMath::Sin(MoonAngle * 0.5f) * 250.0f,
+		FMath::Sin(MoonAngle) * OrbitRadius
 	);
 
 	OrbitingSunMesh->SetWorldLocation(SunPos);

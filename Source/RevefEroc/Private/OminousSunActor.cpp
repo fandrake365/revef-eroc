@@ -14,7 +14,8 @@ AOminousSunActor::AOminousSunActor()
 
 	SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("SceneRoot"));
 	SetRootComponent(SceneRoot);
-
+	
+	
 	SunMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SunMesh"));
 	SunMesh->SetupAttachment(SceneRoot);
 	SunMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -26,7 +27,7 @@ AOminousSunActor::AOminousSunActor()
 	{
 		SunMesh->SetStaticMesh(SunMeshAsset.Object);
 	}
-
+*/
 	SunLight = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("SunLight"));
 	SunLight->SetupAttachment(SceneRoot);
 	SunLight->SetIntensity(8.0f);

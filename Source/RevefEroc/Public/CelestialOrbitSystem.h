@@ -1,8 +1,9 @@
 #pragma once
-
+#include "Math/UnrealMathUtility.h"
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "CelestialOrbitSystem.generated.h"
+
 
 class UDirectionalLightComponent;
 class UStaticMeshComponent;
@@ -30,13 +31,13 @@ public:
 	TObjectPtr<UDirectionalLightComponent> OrbitLight;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Orbit")
-	float OrbitRadius = 2800.0f;
+	float OrbitRadius = 3800.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Orbit")
-	float OrbitHeight = 1100.0f;
+	float OrbitHeight = 0.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Orbit")
-	float OrbitSpeedRadPerSec = 0.22f;
+	float OrbitSpeedRadPerSec = 0.32f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sky")
 	FLinearColor SunSkyColor = FLinearColor(1.0f, 0.42f, 0.08f, 1.0f);
@@ -48,6 +49,6 @@ public:
 	float SkyBlendSpeed = 3.5f;
 
 private:
-	float OrbitAngle = 0.0f;
+	float OrbitAngle = PI/2;
 	float CurrentSunBlend = 0.5f;
 };
