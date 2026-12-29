@@ -1,6 +1,7 @@
 #include "GameplayGameMode.h"
 
 #include "Blueprint/UserWidget.h"
+#include "CelestialOrbitSystem.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
@@ -62,5 +63,19 @@ void AGameplayGameMode::BeginPlay()
 		FActorSpawnParameters SpawnParams;
 		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 		World->SpawnActor<AOminousSunActor>(AOminousSunActor::StaticClass(), SpawnLoc, FRotator::ZeroRotator, SpawnParams);
+	}
+
+	// Ensure the orbiting second Sun + Moon system with dynamic sky color is active
+	bool bHasOrbitSystem = false;
+	for (TActorIterator<ACelestialOrbitSystem> It(World); It; ++It)
+	{
+		bHasOrbitSystem = true;
+		break;
+	}
+	if (!bHasOrbitSystem)
+	{
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		World->SpawnActor<ACelestialOrbitSystem>(ACelestialOrbitSystem::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
 	}
 }
