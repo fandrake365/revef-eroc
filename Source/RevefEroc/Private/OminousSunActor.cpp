@@ -18,8 +18,9 @@ AOminousSunActor::AOminousSunActor()
 	SunMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SunMesh"));
 	SunMesh->SetupAttachment(SceneRoot);
 	SunMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	SunMesh->SetCastShadow(false);
-	SunMesh->SetRelativeScale3D(FVector(5.0f));
+	SunMesh->SetCastShadow(true);
+	//Sun is supposed to be big
+	SunMesh->SetRelativeScale3D(FVector(100.0f));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> SunMeshAsset(TEXT("/Game/Meshes/SM_Sun.SM_Sun"));
 	if (SunMeshAsset.Succeeded())
 	{

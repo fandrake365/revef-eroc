@@ -27,10 +27,10 @@ public:
 	TObjectPtr<UDirectionalLightComponent> SunLight;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OminousSun")
-	float BaseChaseSpeed = 140.0f;
-
+	float BaseChaseSpeed = 0.0f;
+// Sun is supposed to initialize as immovable to activate by later trigger
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OminousSun")
-	float MaxChaseSpeed = 380.0f;
+	float MaxChaseSpeed = 0.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OminousSun")
 	float FarDistance = 3000.0f;
@@ -42,5 +42,5 @@ public:
 	float DesiredHeightAbovePlayer = 650.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OminousSun")
-	FRotator SpinRate = FRotator(4.0f, 9.0f, 2.0f);
+	FRotator SpinRate = FRotator(9.0f, 18.0f, 2.0f);
 };
